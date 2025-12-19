@@ -3,6 +3,10 @@ import dash_bootstrap_components as dbc
 from dash import dcc, html, Input, Output
 from dash_extensions.enrich import DashProxy
 from flask import Flask, redirect
+import sys
+import io
+
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 
 server = Flask(__name__)
 
