@@ -506,21 +506,24 @@ def change_data(data, children, client_id):
     group = dict()
 
     name_dict = dict()
+    index = 0
     for i, row in enumerate(data):
         for k, v in row.items():
             row[k] = v.strip().replace("\n", " ") if isinstance(v, str) else v
 
-        row["PlayerUniqueId"] = i + 1
-        if row.get("Name", None):
-            name = re.sub(r"\(.*\)", '', unicodedata.normalize('NFC', row["Name"])).strip().replace(",", "")
-            name = ' '.join(map(lambda s: s.capitalize(), name.lower().split())).split()
+        if not row.get("Name", None):
+            continue
 
-            if len(name) == 1:
-                row["Lastname"], row["Firstname"] = "", name[0]
-            else:
-                row["Lastname"], row["Firstname"] = name[0], " ".join(name[1:])
+        row["PlayerUniqueId"] = index + 1
+        index += 1
+
+        name = re.sub(r"\(.*\)", '', unicodedata.normalize('NFC', row["Name"])).strip().replace(",", "")
+        name = ' '.join(map(lambda s: s.capitalize(), name.lower().split())).split()
+
+        if len(name) == 1:
+            row["Lastname"], row["Firstname"] = name[0], ""
         else:
-            row["Lastname"], row["Firstname"] = "", ""
+            row["Lastname"], row["Firstname"] = name[0], " ".join(name[1:])
 
         if not contains_vietnamese(f"{row['Lastname']} {row['Firstname']}"):
             row["localized"] = "true"
@@ -680,11 +683,48 @@ def download_text(n_clicks, data):
     return dict(content=pretty_xml_as_string, filename="output.xml")
 
 
+def extract_flexible_table(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.dropna(axis=1, how='all')
+
+    start_index = None
+    for idx, row in df.iterrows():
+        missing_count = row.isnull().sum()
+        if missing_count <= 1:
+            start_index = idx
+            break
+
+    if start_index is None:
+        return pd.DataFrame()
+
+    df.columns = df.loc[start_index]
+
+    df = df.loc[start_index + 1:]
+    df = df.reset_index(drop=True)
+
+    end_index = None
+    for idx, row in df.iterrows():
+        if row.isnull().all():
+            end_index = idx
+            break
+
+    if end_index is not None:
+        df = df.iloc[:end_index]
+
+    df = df.reset_index(drop=True)
+    df = df.convert_dtypes()
+
+    return df
+
+
 def read_excel(content: str, sheet: str | None) -> pd.DataFrame | dict[str, pd.DataFrame]:
     content_type, content_string = content.split(',')
     decoded = base64.b64decode(content_string)
-    df = pd.read_excel(BytesIO(decoded), sheet_name=sheet)
-    return df
+    raw_data = pd.read_excel(BytesIO(decoded), sheet_name=sheet, header=None)
+
+    if isinstance(raw_data, dict):
+        return {name: extract_flexible_table(d) for name, d in raw_data.items()}
+    else:
+        return extract_flexible_table(raw_data)
 
 
 @dash.callback(
