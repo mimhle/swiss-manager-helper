@@ -1,6 +1,6 @@
 # Swiss-Manager helper
 > [!IMPORTANT]
-> **This is the older version and no longer maintained, go [here](https://github.com/mimhle/swiss-pairing) for the new version**
+> **This is the older version and no longer maintained, use [this](https://www.swisspair.app/) for the new version**
 
 This is a helper for [Swiss-Manager](https://swiss-manager.at/), a pairing program for swiss and round-robin tournaments.
 ### Features
